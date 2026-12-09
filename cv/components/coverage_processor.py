@@ -19,7 +19,7 @@ import zipfile
 
 from components import LOG_FILE, DefaultDir, CoverageInfo
 from components.component import Component
-from coverage.lcov import LCOV
+from components.lcov import LCOV
 from models.tags import Tag, ComponentName
 
 TAG_COVERAGE_MODE = "mode"
