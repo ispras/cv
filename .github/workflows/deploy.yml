@@ -4,16 +4,23 @@ on: [push, workflow_dispatch]
 
 jobs:
   build-launcher:
-    runs-on: ubuntu-22.04
+    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        python-version: [ "3.8" ]
+        include:
+          - os: ubuntu-22.04
+            python-version: "3.8"
+          - os: ubuntu-24.04
+            python-version: "3.12"
+          - os: ubuntu-26.04
+            python-version: "3.13"
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v6
 
       - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v3
+        uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
 
@@ -27,15 +34,26 @@ jobs:
           echo "Building and deploying CV..."
           make install -j"$(nproc)" DEPLOY_DIR=build
 
+      - name: Import the deployed exporter with coverage.py installed
+        working-directory: build
+        run: |
+          python -m pip install coverage
+          python - <<'PYTHON'
+          import sys
+          import coverage
+          sys.path.append("cv")
+          from components.exporter import Exporter
+          PYTHON
+
   build-witness-visualizer:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     strategy:
       matrix:
         python-version: ["3.8"]
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v6
     - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v3
+      uses: actions/setup-python@v6
       with:
         python-version: ${{ matrix.python-version }}
     - name: Install dependencies
@@ -49,14 +67,14 @@ jobs:
         python3 ./cv/witness_visualizer.py -r results/ -d ../docs/examples/witnesses/violation/
         python3 ./cv/witness_visualizer.py -r results/ -d ../docs/examples/witnesses/correctness/
   build-mea:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     strategy:
       matrix:
         python-version: ["3.8"]
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v6
     - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v3
+      uses: actions/setup-python@v6
       with:
         python-version: ${{ matrix.python-version }}
     - name: Install dependencies
@@ -69,14 +87,14 @@ jobs:
         cd build
         python3 ./cv/mea.py -d ../docs/examples/witnesses/violation/
   deploy-cvv:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     strategy:
       matrix:
         python-version: ["3.8"]
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v6
     - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v3
+      uses: actions/setup-python@v6
       with:
         python-version: ${{ matrix.python-version }}
 
@@ -96,4 +114,4 @@ jobs:
         DEPLOY_DIR=build make deploy-cvv -j$(nproc)
         cd build/cvv
         pip3 install requests ujson graphviz django psycopg2 pluggy py attrs six more-itertools ply pytest atomicwrites pycparser psycopg2 sympy pytz
-        deploys/deployment.sh __cvf_cvv_deploy
+        sudo env PATH="$pythonLocation/bin:/usr/sbin:/usr/bin:/sbin:/bin" ./deploys/deployment.sh __cvf_cvv_deploy
